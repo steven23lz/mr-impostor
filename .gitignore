@@ -1,0 +1,23 @@
+# Deployment & platform configs (never commit)
+.netlify/
+.netlifyignore
+netlify.toml
+dist/
+
+# Internal audit / local notes
+AUDIT_REPORT.md
+
+# Local dependencies, tests & artifacts
+node_modules/
+tests/
+test-results/
+screenshots/
+*.log
+
+# Environment & secrets
+.env
+.env.*
+
+# OS clutter
+.DS_Store
+Thumbs.db

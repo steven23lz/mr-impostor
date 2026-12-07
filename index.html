@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#141210">
+  <script>
+    (function () {
+      var theme = "dark";
+      try {
+        var saved = localStorage.getItem("mr_impostor_theme");
+        if (saved === "light" || saved === "dark") theme = saved;
+      } catch (e) {}
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.content = theme;
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.content = theme === "light" ? "#f4ece0" : "#141210";
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <meta name="description" content="Mr. Impostor — Offline pass-and-play social deduction word party game for one shared phone.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mr. Impostor">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <title>Mr. Impostor</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Update Available Banner (only shown on Home or Round Results) -->
+    <div id="update-banner" class="update-banner" role="region" aria-label="App update available" hidden>
+      <span class="update-banner-text">A new version is ready</span>
+      <div class="update-banner-actions">
+        <button type="button" id="btn-update-refresh" class="btn btn--primary btn--sm update-refresh-btn">Refresh</button>
+        <button type="button" id="btn-update-dismiss" class="icon-btn update-dismiss-btn" aria-label="Dismiss update">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Persistent Top Bar (hidden on Home and full-screen pass covers) -->
+    <header id="app-topbar" class="topbar" hidden>
+      <button type="button" id="btn-topbar-back" class="icon-btn" aria-label="Go back">
+        <span aria-hidden="true">&#8592;</span>
+      </button>
+      <h1 id="topbar-title" class="topbar-title">Mr. Impostor</h1>
+      <span id="topbar-badge" class="topbar-badge" hidden></span>
+    </header>
+
+    <main id="app-main" class="main">
+      <!-- ==================== 1. HOME SCREEN ==================== -->
+      <section id="screen-home" class="screen screen--active" aria-labelledby="home-title">
+        <div class="home-hero">
+          <span class="dossier-stamp">CASE FILE &middot; OFFLINE PARTY GAME</span>
+          <div class="hero-emblem" aria-hidden="true">
+            <img src="./icons/icon-192.png" alt="" width="96" height="96">
+          </div>
+          <h1 id="home-title" class="home-title">Mr. Impostor</h1>
+          <p class="home-subtitle">One phone. One secret word. Spot the bluff.</p>
+        </div>
+
+        <nav class="home-actions" aria-label="Main menu">
+          <button type="button" id="btn-home-new" class="btn btn--primary btn--xl">
+            New Game
+          </button>
+          <button type="button" id="btn-home-words" class="btn btn--secondary btn--lg">
+            Word Packs &amp; My Words
+          </button>
+          <div class="home-actions-row">
+            <button type="button" id="btn-home-rules" class="btn btn--ghost btn--md">
+              Rules
+            </button>
+            <button type="button" id="btn-home-settings" class="btn btn--ghost btn--md">
+              Settings
+            </button>
+          </div>
+        </nav>
+
+        <p class="home-footnote">Works 100% offline &middot; Pass &amp; play for 3&ndash;20 players</p>
+      </section>
+
+      <!-- ==================== 2. SETUP SCREEN ==================== -->
+      <section id="screen-setup" class="screen" aria-labelledby="setup-heading" hidden>
+        <h2 id="setup-heading" class="sr-only">Game Setup</h2>
+
+        <!-- Players Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Players</h3>
+            <span id="setup-player-count" class="pill pill--muted">0 / 20</span>
+          </div>
+
+          <form id="form-add-player" class="inline-form" novalidate>
+            <label for="input-player-name" class="sr-only">Player name</label>
+            <input
+              type="text"
+              id="input-player-name"
+              class="input"
+              placeholder="Add player name..."
+              maxlength="24"
+              autocomplete="off"
+              autocapitalize="words"
+            >
+            <button type="submit" id="btn-add-player" class="btn btn--primary btn--sm">Add</button>
+          </form>
+          <p id="player-input-error" class="field-error" role="alert" hidden></p>
+
+          <ul id="setup-player-list" class="player-chips" aria-label="Added players"></ul>
+          <p id="setup-player-hint" class="helper-text">Add 3 to 20 players. Names are saved for next time.</p>
+        </div>
+
+        <!-- Roles Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Roles</h3>
+            <span id="setup-role-summary" class="pill pill--accent"></span>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Impostors</span>
+              <span class="setting-desc">Get a similar secret word</span>
+            </div>
+            <div class="stepper" role="group" aria-label="Impostor count">
+              <button type="button" id="btn-imp-dec" class="stepper-btn" aria-label="Decrease impostors">&minus;</button>
+              <span id="setup-imp-count" class="stepper-val" aria-live="polite">1</span>
+              <button type="button" id="btn-imp-inc" class="stepper-btn" aria-label="Increase impostors">+</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <label class="setting-info" for="toggle-mr-white">
+              <span class="setting-label">Include Mr. White</span>
+              <span id="mr-white-hint" class="setting-desc">Gets no word and must bluff</span>
+            </label>
+            <input type="checkbox" id="toggle-mr-white" role="switch" class="toggle-switch">
+          </div>
+        </div>
+
+        <!-- Categories & Difficulty Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Categories</h3>
+            <button type="button" id="btn-toggle-all-cats" class="link-btn">Select all</button>
+          </div>
+          <div id="setup-categories" class="chip-grid" role="group" aria-label="Word categories"></div>
+
+          <div class="divider"></div>
+
+          <div class="field-group">
+            <span class="setting-label">Difficulty</span>
+            <div id="setup-difficulty" class="segmented" role="radiogroup" aria-label="Difficulty">
+              <button type="button" class="seg-btn" data-diff="easy" role="radio" aria-checked="false">Easy</button>
+              <button type="button" class="seg-btn" data-diff="medium" role="radio" aria-checked="false">Medium</button>
+              <button type="button" class="seg-btn" data-diff="hard" role="radio" aria-checked="false">Hard</button>
+              <button type="button" class="seg-btn seg-btn--active" data-diff="mixed" role="radio" aria-checked="true">Mixed</button>
+            </div>
+          </div>
+          <p id="setup-pool-info" class="helper-text"></p>
+        </div>
+
+        <!-- Optional Timers Card -->
+        <div class="card">
+          <h3 class="card-title">Optional Timers</h3>
+          <div class="setting-row">
+            <label class="setting-info" for="toggle-clue-timer">
+              <span class="setting-label">Clue Timer</span>
+              <span id="setup-clue-timer-desc" class="setting-desc">30s per player</span>
+            </label>
+            <input type="checkbox" id="toggle-clue-timer" role="switch" class="toggle-switch">
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="toggle-disc-timer">
+              <span class="setting-label">Discussion Timer</span>
+              <span id="setup-disc-timer-desc" class="setting-desc">120s debate countdown</span>
+            </label>
+            <input type="checkbox" id="toggle-disc-timer" role="switch" class="toggle-switch">
+          </div>
+        </div>
+
+        <p id="setup-start-error" class="field-error field-error--center" role="alert" hidden></p>
+
+        <div class="sticky-footer">
+          <button type="button" id="btn-start-game" class="btn btn--primary btn--xl">
+            Start Game
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 3. SECRET REVEAL SCREEN ==================== -->
+      <section id="screen-reveal" class="screen screen--centered" aria-labelledby="reveal-heading" hidden>
+        <h2 id="reveal-heading" class="sr-only">Secret Word Reveal</h2>
+
+        <!-- Pass Cover View -->
+        <div id="reveal-cover" class="pass-panel">
+          <span id="reveal-progress" class="pill pill--muted">Player 1 of 6</span>
+          <div class="pass-icon" aria-hidden="true">&#128241;</div>
+          <p class="pass-label">Pass the phone to</p>
+          <p id="reveal-player-name" class="pass-name">Alex</p>
+          <p class="pass-hint">Make sure nobody else is looking at the screen.</p>
+          <button type="button" id="btn-reveal-show" class="btn btn--primary btn--xl">
+            Tap to See Your Word
+          </button>
+        </div>
+
+        <!-- Word Revealed View (identical styling for ALL players — zero role tells) -->
+        <div id="reveal-word-panel" class="pass-panel" hidden>
+          <span id="reveal-word-player" class="pill pill--muted">Alex</span>
+          <div class="secret-card">
+            <p class="secret-caption">Your secret word</p>
+            <p id="reveal-secret-text" class="secret-word"></p>
+          </div>
+          <p class="pass-hint">Memorize it, then hide before passing the phone.</p>
+          <button type="button" id="btn-reveal-hide" class="btn btn--primary btn--xl">
+            Hide &amp; Pass
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 4. CLUE ROUND SCREEN ==================== -->
+      <section id="screen-clues" class="screen" aria-labelledby="clues-heading" hidden>
+        <div class="phase-header">
+          <span id="clues-subround" class="pill pill--accent">Clue Round 1</span>
+          <h2 id="clues-heading" class="phase-title">Give Your Clue</h2>
+          <p class="phase-subtitle">Say one short clue out loud. Do not say your secret word!</p>
+        </div>
+
+        <div class="card card--highlight speaker-spotlight">
+          <p class="spotlight-label">Speaking now</p>
+          <p id="clue-current-speaker" class="spotlight-name">Alex</p>
+          <div id="clue-timer-box" class="timer-box" hidden>
+            <span id="clue-timer-display" class="timer-digits">0:30</span>
+            <button type="button" id="btn-clue-timer-toggle" class="btn btn--ghost btn--xs">Pause</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Speaking Order</h3>
+          <ol id="clue-order-list" class="order-list"></ol>
+        </div>
+
+        <div class="sticky-footer">
+          <button type="button" id="btn-clue-next" class="btn btn--primary btn--xl">
+            Next Speaker
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 5. DISCUSSION SCREEN ==================== -->
+      <section id="screen-discussion" class="screen screen--centered" aria-labelledby="disc-heading" hidden>
+        <div class="phase-header">
+          <span class="pill pill--accent">Discussion</span>
+          <h2 id="disc-heading" class="phase-title">Time to Debate</h2>
+          <p class="phase-subtitle">Talk it out! Who gave a suspicious clue?</p>
+        </div>
+
+        <div id="disc-timer-card" class="card timer-hero" hidden>
+          <p id="disc-timer-display" class="timer-digits timer-digits--xl">2:00</p>
+          <div class="timer-controls">
+            <button type="button" id="btn-disc-pause" class="btn btn--secondary btn--sm">Pause</button>
+          </div>
+        </div>
+
+        <div class="card full-width">
+          <div class="card-header">
+            <h3 class="card-title">Remaining Players</h3>
+            <span id="disc-alive-count" class="pill pill--muted"></span>
+          </div>
+          <ul id="disc-alive-list" class="alive-pills"></ul>
+        </div>
+
+        <div class="sticky-footer sticky-footer--stack">
+          <button type="button" id="btn-disc-vote" class="btn btn--primary btn--xl">
+            Choose Who to Eliminate
+          </button>
+          <button type="button" id="btn-disc-skip" class="btn btn--ghost btn--md">
+            Skip Elimination &mdash; Next Clue Round
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 6. GROUP VOTE / ELIMINATE SCREEN ==================== -->
+      <section id="screen-vote" class="screen" aria-labelledby="vote-heading" hidden>
+        <div class="phase-header">
+          <div class="phase-badges">
+            <span class="pill pill--danger">Group Vote</span>
+            <span id="vote-alive-count" class="pill pill--muted"></span>
+          </div>
+          <h2 id="vote-heading" class="phase-title">Who Was Voted Out?</h2>
+          <p class="phase-subtitle">Vote together in real life, then pick who to eliminate — or skip to keep playing.</p>
+        </div>
+
+        <div id="vote-candidates" class="candidate-list" role="radiogroup" aria-label="Select a player to eliminate"></div>
+
+        <div class="sticky-footer sticky-footer--stack">
+          <button type="button" id="btn-vote-confirm" class="btn btn--danger btn--xl" disabled>
+            Eliminate Selected
+          </button>
+          <button type="button" id="btn-vote-skip" class="btn btn--ghost btn--md">
+            Skip Elimination &mdash; Next Clue Round
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 7. ELIMINATION SCREEN ==================== -->
+      <section id="screen-elimination" class="screen screen--centered" aria-labelledby="elim-heading" hidden>
+        <div class="phase-header">
+          <span id="elim-badge" class="pill pill--danger">Eliminated</span>
+          <h2 id="elim-heading" class="phase-title">Alex was eliminated!</h2>
+        </div>
+
+        <div class="card reveal-outcome-card full-width">
+          <p class="outcome-label">Role</p>
+          <p id="elim-role" class="outcome-role"></p>
+          <div id="elim-word-wrap" hidden>
+            <p class="outcome-label">Impostor's Word</p>
+            <p id="elim-word" class="outcome-word"></p>
+          </div>
+          <p id="elim-word-hidden-note" class="helper-text" hidden>Civilian word stays hidden until the round ends.</p>
+        </div>
+
+        <!-- Mr. White Last-Chance Guess -->
+        <div id="elim-mrwhite-box" class="card card--highlight full-width" hidden>
+          <h3 class="card-title">Mr. White's Last Chance!</h3>
+          <p class="helper-text">Guess the Civilians' secret word correctly to win the round.</p>
+          <form id="form-mrwhite-guess" class="stack-form" novalidate>
+            <label for="input-mrwhite-guess" class="sr-only">Guess the civilian word</label>
+            <input
+              type="text"
+              id="input-mrwhite-guess"
+              class="input"
+              placeholder="Type your guess..."
+              autocomplete="off"
+              autocapitalize="none"
+            >
+            <button type="submit" id="btn-mrwhite-submit" class="btn btn--primary btn--lg">
+              Submit Guess
+            </button>
+          </form>
+        </div>
+
+        <p id="elim-mrwhite-feedback" class="banner" hidden></p>
+
+        <div class="sticky-footer">
+          <button type="button" id="btn-elim-continue" class="btn btn--primary btn--xl">
+            Continue
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 8. ROUND RESULTS & SCOREBOARD ==================== -->
+      <section id="screen-results" class="screen" aria-labelledby="results-heading" hidden>
+        <div id="results-winner-banner" class="winner-hero">
+          <span id="results-round-pill" class="pill pill--accent">Round 1 Complete</span>
+          <h2 id="results-heading" class="winner-title">Civilians Win!</h2>
+          <p id="results-reason" class="winner-reason"></p>
+        </div>
+
+        <!-- Match Target Winner Banner (shown only when someone hits "first to X points") -->
+        <div id="results-match-winner" class="card card--gold" hidden>
+          <p class="match-trophy" aria-hidden="true">&#127942;</p>
+          <h3 id="match-winner-title" class="match-winner-title">Match Champion!</h3>
+          <p id="match-winner-sub" class="helper-text"></p>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">The Secret Words</h3>
+          <div class="word-pair-reveal">
+            <div class="word-box word-box--civ">
+              <span class="word-box-label">Civilians</span>
+              <strong id="results-civ-word" class="word-box-val"></strong>
+            </div>
+            <div class="word-box word-box--imp">
+              <span class="word-box-label">Impostor</span>
+              <strong id="results-imp-word" class="word-box-val"></strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Roles &amp; Points This Round</h3>
+          <ul id="results-roles-list" class="results-list"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Scoreboard</h3>
+            <span id="results-target-pill" class="pill pill--muted" hidden></span>
+          </div>
+          <ol id="results-scoreboard" class="scoreboard-list"></ol>
+        </div>
+
+        <div class="results-actions">
+          <button type="button" id="btn-next-round" class="btn btn--primary btn--xl">
+            Next Round
+          </button>
+          <button type="button" id="btn-end-game" class="btn btn--ghost btn--md">
+            End Game
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 9. WORD PACKS / MY WORDS ==================== -->
+      <section id="screen-words" class="screen" aria-labelledby="words-heading" hidden>
+        <h2 id="words-heading" class="sr-only">Word Packs and My Words</h2>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Built-in Word Bank</h3>
+            <span id="words-builtin-total" class="pill pill--accent">500 built-in</span>
+          </div>
+          <p id="words-used-summary" class="helper-text"></p>
+          <div id="words-pack-grid" class="pack-stats-grid"></div>
+          <button type="button" id="btn-reset-used-words" class="btn btn--ghost btn--sm" hidden>
+            Reset Played Word History
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Add Custom Pair</h3>
+            <span id="words-custom-count" class="pill pill--muted">0 custom</span>
+          </div>
+
+          <form id="form-custom-word" class="stack-form" novalidate>
+            <input type="hidden" id="custom-word-id">
+            <div class="two-col">
+              <div class="field-group">
+                <label for="input-custom-civ" class="field-label">Civilian Word</label>
+                <input type="text" id="input-custom-civ" class="input" placeholder="e.g. mango" maxlength="40" autocomplete="off">
+              </div>
+              <div class="field-group">
+                <label for="input-custom-imp" class="field-label">Impostor Word</label>
+                <input type="text" id="input-custom-imp" class="input" placeholder="e.g. papaya" maxlength="40" autocomplete="off">
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field-group">
+                <label for="select-custom-cat" class="field-label">Category</label>
+                <select id="select-custom-cat" class="input select"></select>
+              </div>
+              <div class="field-group">
+                <label for="select-custom-diff" class="field-label">Difficulty</label>
+                <select id="select-custom-diff" class="input select">
+                  <option value="easy">Easy</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </div>
+            </div>
+            <p id="custom-word-error" class="field-error" role="alert" hidden></p>
+            <div class="form-actions">
+              <button type="submit" id="btn-save-custom" class="btn btn--primary btn--md">Add Pair</button>
+              <button type="button" id="btn-cancel-edit" class="btn btn--ghost btn--md" hidden>Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">My Custom Words</h3>
+            <button type="button" id="btn-open-io" class="link-btn">Import / Export JSON</button>
+          </div>
+          <ul id="custom-words-list" class="custom-words-list"></ul>
+          <p id="custom-words-empty" class="empty-state">No custom pairs yet. Add your own inside jokes or local words above!</p>
+        </div>
+      </section>
+
+      <!-- ==================== 10. RULES SCREEN ==================== -->
+      <section id="screen-rules" class="screen" aria-labelledby="rules-heading" hidden>
+        <h2 id="rules-heading" class="sr-only">How to Play</h2>
+
+        <div class="card rules-card">
+          <h3 class="card-title">The Goal</h3>
+          <p>Everyone gets a secret word on one shared phone &mdash; except the sneaky players trying to blend in. Give clever clues without giving your word away, then vote out the suspects!</p>
+        </div>
+
+        <div class="card rules-card">
+          <h3 class="card-title">The Roles</h3>
+          <ul class="rules-list">
+            <li>
+              <strong class="role-tag role-tag--civ">Civilians</strong>
+              <span>All receive the exact same secret word. Work together to spot who doesn't match.</span>
+            </li>
+            <li>
+              <strong class="role-tag role-tag--imp">Impostor</strong>
+              <span>Receives a similar but different word &mdash; and <em>doesn't know</em> they are the Impostor! Figure it out from others' clues and survive.</span>
+            </li>
+            <li>
+              <strong class="role-tag role-tag--mw">Mr. White (Optional)</strong>
+              <span>Receives no word at all. Listen carefully and bluff! If voted out, Mr. White gets one shot to guess the Civilian word and steal the win.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card rules-card">
+          <h3 class="card-title">How a Round Flows</h3>
+          <ol class="rules-steps">
+            <li><strong>Secret Reveal:</strong> Pass the phone around. Tap to view your word privately, then tap Hide before handing it off.</li>
+            <li><strong>Clue Round:</strong> Each player says one short clue out loud (never say the word!). The starting speaker rotates forward by one player every clue round and every new round.</li>
+            <li><strong>Discussion:</strong> Debate who sounded a little too vague or slightly off.</li>
+            <li><strong>Group Vote or Skip:</strong> Vote out loud in real life and tap <em>Choose Who to Eliminate</em> (with a confirmation step), or tap <em>Skip Elimination</em> right away for another clue round.</li>
+            <li><strong>Elimination &amp; Repeat:</strong> Reveal the eliminated player's role (only an Impostor's word is shown mid-round so the Civilian word stays secret). Keep playing until one side wins!</li>
+          </ol>
+        </div>
+
+        <div class="card rules-card">
+          <h3 class="card-title">How to Win</h3>
+          <ul class="rules-list">
+            <li><strong>Civilians win</strong> when every Impostor and Mr. White is eliminated.</li>
+            <li><strong>Impostors win</strong> when only 2 players remain and at least one is an Impostor.</li>
+            <li><strong>Mr. White wins</strong> by guessing the Civilian word when caught, or by surviving to the final 2.</li>
+            <li><strong>Shared win:</strong> If the final 2 are an Impostor and Mr. White, both win!</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== 11. SETTINGS SCREEN ==================== -->
+      <section id="screen-settings" class="screen" aria-labelledby="settings-heading" hidden>
+        <h2 id="settings-heading" class="sr-only">Settings</h2>
+
+        <div class="card">
+          <h3 class="card-title">Appearance &amp; Feedback</h3>
+          <div class="setting-row">
+            <label class="setting-info" for="set-theme-light">
+              <span class="setting-label">Light Mode</span>
+              <span class="setting-desc">Switch between Dark (default) and Light theme</span>
+            </label>
+            <input type="checkbox" id="set-theme-light" role="switch" class="toggle-switch">
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="set-sound">
+              <span class="setting-label">Sound Effects</span>
+              <span class="setting-desc">Subtle chimes for reveals, timers, and wins</span>
+            </label>
+            <input type="checkbox" id="set-sound" role="switch" class="toggle-switch">
+          </div>
+          <div class="test-sound-block">
+            <button type="button" id="btn-test-sound" class="btn btn--secondary btn--sm">
+              Test Sound
+            </button>
+            <p class="helper-text">No sound? On iPhone, turn off the Silent switch on the side of the phone and turn up the volume.</p>
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="set-vibration">
+              <span class="setting-label">Vibration</span>
+              <span class="setting-desc">Haptic taps on supported devices</span>
+            </label>
+            <input type="checkbox" id="set-vibration" role="switch" class="toggle-switch">
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Timers (seconds)</h3>
+          <div class="setting-row">
+            <label class="setting-info" for="set-clue-secs">
+              <span class="setting-label">Clue Timer</span>
+              <span class="setting-desc">Seconds per speaker (10&ndash;180)</span>
+            </label>
+            <input type="number" id="set-clue-secs" class="input input--num" min="10" max="180" step="5">
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="set-disc-secs">
+              <span class="setting-label">Discussion Timer</span>
+              <span class="setting-desc">Debate countdown (30&ndash;600)</span>
+            </label>
+            <input type="number" id="set-disc-secs" class="input input--num" min="30" max="600" step="15">
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Scoring &amp; Match Target</h3>
+          <div class="setting-row">
+            <label class="setting-info" for="set-pts-civ">
+              <span class="setting-label">Civilian Win</span>
+              <span class="setting-desc">Points to each Civilian</span>
+            </label>
+            <input type="number" id="set-pts-civ" class="input input--num" min="0" max="100" step="1">
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="set-pts-imp">
+              <span class="setting-label">Impostor Win</span>
+              <span class="setting-desc">Points to each Impostor</span>
+            </label>
+            <input type="number" id="set-pts-imp" class="input input--num" min="0" max="100" step="1">
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="set-pts-mw-guess">
+              <span class="setting-label">Mr. White Guess</span>
+              <span class="setting-desc">Points for guessing the word</span>
+            </label>
+            <input type="number" id="set-pts-mw-guess" class="input input--num" min="0" max="100" step="1">
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="set-pts-mw-survive">
+              <span class="setting-label">Mr. White Survives</span>
+              <span class="setting-desc">Points for reaching final 2</span>
+            </label>
+            <input type="number" id="set-pts-mw-survive" class="input input--num" min="0" max="100" step="1">
+          </div>
+          <div class="setting-row">
+            <label class="setting-info" for="set-target-pts">
+              <span class="setting-label">First to X Points</span>
+              <span class="setting-desc">0 = Off (play unlimited rounds)</span>
+            </label>
+            <input type="number" id="set-target-pts" class="input input--num" min="0" max="500" step="5">
+          </div>
+        </div>
+
+        <div class="card card--danger-zone">
+          <h3 class="card-title">Data</h3>
+          <p class="helper-text">Clears saved players, custom words, used-pair history, active game, and restores default settings.</p>
+          <button type="button" id="btn-reset-all" class="btn btn--danger btn--md">
+            Reset All Data
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Native Confirmation Dialog -->
+  <dialog id="dialog-confirm" class="modal" aria-labelledby="confirm-title">
+    <h1 id="confirm-title" class="modal-title">Are you sure?</h1>
+    <p id="confirm-message" class="modal-body"></p>
+    <form method="dialog" class="modal-actions">
+      <button type="submit" value="cancel" id="btn-confirm-cancel" class="btn btn--ghost btn--md" autofocus>Cancel</button>
+      <button type="submit" value="confirm" id="btn-confirm-ok" class="btn btn--danger btn--md">Confirm</button>
+    </form>
+  </dialog>
+
+  <!-- Native JSON Import / Export Dialog for My Words -->
+  <dialog id="dialog-word-io" class="modal modal--wide" aria-labelledby="io-title">
+    <h1 id="io-title" class="modal-title">Import / Export My Words</h1>
+    <p class="modal-body">Copy this JSON to back up your custom word pairs, or paste JSON below to import.</p>
+    <label for="textarea-word-io" class="sr-only">Custom words JSON</label>
+    <textarea id="textarea-word-io" class="input textarea" rows="8" spellcheck="false"></textarea>
+    <p id="io-error" class="field-error" role="alert" hidden></p>
+    <div class="modal-actions modal-actions--wrap">
+      <button type="button" id="btn-io-copy" class="btn btn--secondary btn--sm">Copy JSON</button>
+      <button type="button" id="btn-io-import" class="btn btn--primary btn--sm">Import JSON</button>
+      <button type="button" id="btn-io-close" class="btn btn--ghost btn--sm">Close</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
