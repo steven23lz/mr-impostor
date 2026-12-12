@@ -141,14 +141,28 @@ export class GameEngine {
     this.#persist();
   }
 
-  startRound({ playerNames, scores, roundNumber, config, startOffset = 0 }) {
+  startRound({ playerNames, scores, stats = null, roundNumber, config, startOffset = 0 }) {
     const pair = this.#wordBank.pickNextPair(config.categories, config.difficulty);
     if (!pair) return { ok: false, exhausted: true };
 
     const n = playerNames.length;
-    const mwCount = config.includeMrWhite && n >= 5 ? 1 : 0;
-    const maxImp = Math.max(1, GameEngine.getMaxNonCivilians(n) - mwCount);
-    const impCount = Math.min(Math.max(1, config.impostorCount), maxImp);
+    const maxNonCiv = GameEngine.getMaxNonCivilians(n);
+    const mwAllowed = n >= 5;
+    let mwCount = config.includeMrWhite && mwAllowed ? 1 : 0;
+    const maxImp = Math.max(1, maxNonCiv - mwCount);
+    let impCount = Math.min(Math.max(1, config.impostorCount), maxImp);
+
+    // Mystery Mode: randomize hidden role count within safe Civilian-majority bounds
+    if (config.mysteryMode && maxNonCiv >= 2) {
+      if (config.includeMrWhite && mwAllowed) {
+        mwCount = Math.random() < 0.5 ? 1 : 0;
+      }
+      const allowedMaxImp = Math.max(1, maxNonCiv - mwCount);
+      const minImp = Math.max(1, impCount - 1);
+      const highImp = Math.min(allowedMaxImp, impCount + 1);
+      impCount = minImp + Math.floor(Math.random() * (highImp - minImp + 1));
+    }
+
     const civCount = n - impCount - mwCount;
 
     const roles = [];
@@ -168,6 +182,14 @@ export class GameEngine {
       };
     });
 
+    const cleanStats = {};
+    for (const name of playerNames) {
+      const prev = stats?.[name];
+      cleanStats[name] = prev
+        ? { ...prev }
+        : { civWins: 0, impWins: 0, mwWins: 0, mwGuesses: 0, rounds: 0, streak: 0, bestStreak: 0 };
+    }
+
     const normalizedStart = ((startOffset % n) + n) % n;
     const maxAllowedElims = Math.max(0, n - 2);
     const maxElims = Math.min(Math.max(0, Number(config.maxEliminations) || 0), maxAllowedElims);
@@ -180,8 +202,15 @@ export class GameEngine {
       roundStartOffset: normalizedStart,
       clueStartCursor: normalizedStart,
       lastStarterIndex: normalizedStart,
-      config: { ...config, maxEliminations: maxElims },
+      rosterNames: playerNames.slice(),
+      config: {
+        ...config,
+        maxEliminations: maxElims,
+        whiteManHint: Boolean(config.whiteManHint),
+        mysteryMode: Boolean(config.mysteryMode)
+      },
       scores,
+      stats: cleanStats,
       civilianWord: pair.civilianWord,
       impostorWord: pair.impostorWord,
       category: pair.category,
@@ -288,6 +317,7 @@ export class GameEngine {
     this.#state.elimination = {
       playerId: target.id,
       mrWhiteGuessed: false,
+      pendingHostReview: false,
       mrWhiteGuessText: "",
       mrWhiteGuessCorrect: false
     };
@@ -305,15 +335,130 @@ export class GameEngine {
 
   submitMrWhiteGuess(rawGuess) {
     const elim = this.#state?.elimination;
-    if (!elim || elim.mrWhiteGuessed) return null;
+    if (!elim || elim.mrWhiteGuessed || elim.pendingHostReview) return null;
 
     const guess = cleanLabel(rawGuess);
-    const correct = normalizeText(guess) === normalizeText(this.#state.civilianWord);
-    elim.mrWhiteGuessed = true;
+    const exactMatch = normalizeText(guess) === normalizeText(this.#state.civilianWord);
     elim.mrWhiteGuessText = guess;
-    elim.mrWhiteGuessCorrect = correct;
+
+    if (exactMatch) {
+      elim.mrWhiteGuessed = true;
+      elim.pendingHostReview = false;
+      elim.mrWhiteGuessCorrect = true;
+      this.#persist();
+      return { status: "exact_correct", correct: true };
+    }
+
+    // Not an exact match -> let the group approve close spellings/plurals without revealing the Civilian word
+    elim.pendingHostReview = true;
+    elim.mrWhiteGuessed = false;
+    elim.mrWhiteGuessCorrect = false;
     this.#persist();
-    return { correct };
+    return { status: "needs_review", correct: false };
+  }
+
+  resolveMrWhiteHostReview(accepted) {
+    const elim = this.#state?.elimination;
+    if (!elim || !elim.pendingHostReview) return null;
+    elim.pendingHostReview = false;
+    elim.mrWhiteGuessed = true;
+    elim.mrWhiteGuessCorrect = Boolean(accepted);
+    this.#persist();
+    return { correct: elim.mrWhiteGuessCorrect };
+  }
+
+  // Edit active session roster between rounds without wiping the scoreboard
+  updateRosterBetweenRounds(newPlayerNames) {
+    if (!this.#state || !Array.isArray(newPlayerNames) || newPlayerNames.length < MIN_PLAYERS) return false;
+    const nextScores = {};
+    const nextStats = {};
+    const prevScores = this.#state.scores || {};
+    const prevStats = this.#state.stats || {};
+
+    for (const name of newPlayerNames) {
+      nextScores[name] = typeof prevScores[name] === "number" ? prevScores[name] : 0;
+      nextStats[name] = prevStats[name]
+        ? { ...prevStats[name] }
+        : { civWins: 0, impWins: 0, mwWins: 0, mwGuesses: 0, rounds: 0, streak: 0, bestStreak: 0 };
+    }
+
+    this.#state.rosterNames = newPlayerNames.slice();
+    this.#state.scores = nextScores;
+    this.#state.stats = nextStats;
+
+    // Re-clamp role counts to preserve Civilian majority for the updated player count
+    const temp = {
+      players: newPlayerNames,
+      impostorCount: this.#state.config.impostorCount,
+      includeMrWhite: this.#state.config.includeMrWhite,
+      maxEliminations: this.#state.config.maxEliminations || 0,
+      lastPlayerCount: newPlayerNames.length
+    };
+    GameEngine.clampSetupRoles(temp, false);
+    this.#state.config.impostorCount = temp.impostorCount;
+    this.#state.config.includeMrWhite = temp.includeMrWhite;
+    this.#state.config.maxEliminations = temp.maxEliminations;
+
+    this.#persist();
+    return true;
+  }
+
+  getSessionAwards() {
+    const stats = this.#state?.stats;
+    if (!stats) return [];
+
+    const entries = Object.entries(stats);
+    const awards = [];
+    const pickTop = (field, minVal) => {
+      let bestVal = minVal - 1;
+      let winners = [];
+      for (const [name, s] of entries) {
+        const v = Number(s[field]) || 0;
+        if (v >= minVal && v > bestVal) {
+          bestVal = v;
+          winners = [name];
+        } else if (v >= minVal && v === bestVal) {
+          winners.push(name);
+        }
+      }
+      return winners.length > 0 ? { names: winners.join(" & "), count: bestVal } : null;
+    };
+
+    const imp = pickTop("impWins", 1);
+    if (imp) awards.push({ title: "Master Impostor", player: imp.names, detail: `${imp.count} Impostor win${imp.count === 1 ? "" : "s"}` });
+
+    const civ = pickTop("civWins", 1);
+    if (civ) awards.push({ title: "Sharpest Detective", player: civ.names, detail: `${civ.count} Civilian win${civ.count === 1 ? "" : "s"}` });
+
+    const mw = pickTop("mwWins", 1);
+    if (mw) awards.push({ title: "Smooth Bluffer", player: mw.names, detail: `${mw.count} WhiteMan win${mw.count === 1 ? "" : "s"}` });
+
+    const streak = pickTop("bestStreak", 2);
+    if (streak) awards.push({ title: "On Fire", player: streak.names, detail: `${streak.count}-round win streak` });
+
+    return awards;
+  }
+
+  formatScoreboardText(targetPoints = 0) {
+    if (!this.#state) return "";
+    const sorted = Object.entries(this.#state.scores)
+      .map(([name, score]) => ({ name, score }))
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+
+    const lines = [
+      `Mr. Impostor — After Round ${this.#state.roundNumber}${targetPoints > 0 ? ` (First to ${targetPoints})` : ""}`,
+      ""
+    ];
+    sorted.forEach((e, i) => {
+      lines.push(`${i + 1}. ${e.name} — ${e.score} pts`);
+    });
+
+    const awards = this.getSessionAwards();
+    if (awards.length > 0 && this.#state.roundNumber >= 2) {
+      lines.push("", "Session Awards:");
+      awards.forEach((a) => lines.push(`- ${a.title}: ${a.player} (${a.detail})`));
+    }
+    return lines.join("\n");
   }
 
   evaluateAndAdvance(pointValues) {
@@ -412,20 +557,44 @@ export class GameEngine {
 
   #finalizeRound(outcome, pts) {
     const earned = {};
+    if (!this.#state.stats) this.#state.stats = {};
+
     for (const p of this.#state.players) {
       let delta = 0;
+      let won = false;
       if (p.role === "civilian" && outcome.winners.includes("civilian")) {
         delta = Number(pts.civilianWin) || 0;
+        won = true;
       } else if (p.role === "impostor" && outcome.winners.includes("impostor")) {
         delta = Number(pts.impostorWin) || 0;
+        won = true;
       } else if (p.role === "mrwhite" && outcome.winners.includes("mrwhite")) {
         delta = outcome.mrWhiteWinType === "guess"
           ? (Number(pts.mrWhiteGuess) || 0)
           : (Number(pts.mrWhiteSurvive) || 0);
+        won = true;
       }
       earned[p.name] = delta;
+
       if (!this.#state.roundScored) {
         this.#state.scores[p.name] = (this.#state.scores[p.name] || 0) + delta;
+        const st = this.#state.stats[p.name] || {
+          civWins: 0, impWins: 0, mwWins: 0, mwGuesses: 0, rounds: 0, streak: 0, bestStreak: 0
+        };
+        st.rounds += 1;
+        if (won) {
+          st.streak += 1;
+          if (st.streak > st.bestStreak) st.bestStreak = st.streak;
+          if (p.role === "civilian") st.civWins += 1;
+          if (p.role === "impostor") st.impWins += 1;
+          if (p.role === "mrwhite") {
+            st.mwWins += 1;
+            if (outcome.mrWhiteWinType === "guess") st.mwGuesses += 1;
+          }
+        } else {
+          st.streak = 0;
+        }
+        this.#state.stats[p.name] = st;
       }
     }
 

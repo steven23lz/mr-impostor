@@ -81,7 +81,10 @@
           </div>
         </nav>
 
-        <p class="home-footnote">Works 100% offline &middot; Pass &amp; play for 3&ndash;20 players</p>
+        <div class="home-footer-meta">
+          <p class="home-footnote">Works 100% offline &middot; Pass &amp; play for 3&ndash;20 players</p>
+          <button type="button" id="btn-home-changelog" class="version-link">v1.6 &middot; What's New</button>
+        </div>
       </section>
 
       <!-- ==================== 2. SETUP SCREEN ==================== -->
@@ -92,7 +95,10 @@
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Players</h3>
-            <span id="setup-player-count" class="pill pill--muted">0 / 20</span>
+            <div class="card-header-actions">
+              <button type="button" id="btn-shuffle-seats" class="link-btn" title="Randomize seating order">Shuffle</button>
+              <span id="setup-player-count" class="pill pill--muted">0 / 20</span>
+            </div>
           </div>
 
           <form id="form-add-player" class="inline-form" novalidate>
@@ -112,6 +118,16 @@
 
           <ul id="setup-player-list" class="player-chips" aria-label="Added players"></ul>
           <p id="setup-player-hint" class="helper-text">Add 3 to 20 players. Names are saved for next time.</p>
+
+          <div class="divider"></div>
+          <div class="presets-bar">
+            <div class="card-header">
+              <span class="field-label">Saved Groups</span>
+              <button type="button" id="btn-save-preset" class="link-btn">+ Save Current</button>
+            </div>
+            <div id="setup-presets-list" class="preset-chips"></div>
+            <p id="setup-presets-empty" class="helper-text">Save frequent groups (e.g. Barkada, Family) for 1-tap loading.</p>
+          </div>
         </div>
 
         <!-- Roles Card -->
@@ -139,6 +155,22 @@
               <span id="mr-white-hint" class="setting-desc">Gets no word and must bluff</span>
             </label>
             <input type="checkbox" id="toggle-mr-white" role="switch" class="toggle-switch">
+          </div>
+
+          <div id="row-wm-hint" class="setting-row">
+            <label class="setting-info" for="toggle-wm-hint">
+              <span class="setting-label">WhiteMan Category Hint</span>
+              <span class="setting-desc">Show the word's category to WhiteMan</span>
+            </label>
+            <input type="checkbox" id="toggle-wm-hint" role="switch" class="toggle-switch">
+          </div>
+
+          <div class="setting-row">
+            <label class="setting-info" for="toggle-mystery-mode">
+              <span class="setting-label">Mystery Mode</span>
+              <span id="mystery-mode-hint" class="setting-desc">Randomize hidden role count so nobody can count</span>
+            </label>
+            <input type="checkbox" id="toggle-mystery-mode" role="switch" class="toggle-switch">
           </div>
 
           <div class="setting-row">
@@ -208,24 +240,44 @@
       <section id="screen-reveal" class="screen screen--centered" aria-labelledby="reveal-heading" hidden>
         <h2 id="reveal-heading" class="sr-only">Secret Word Reveal</h2>
 
-        <!-- Pass Cover View -->
+        <!-- Pass Cover / Hold-to-Reveal View -->
         <div id="reveal-cover" class="pass-panel">
           <span id="reveal-progress" class="pill pill--muted">Player 1 of 6</span>
-          <div class="pass-icon" aria-hidden="true">&#128241;</div>
+          <div id="reveal-pass-icon" class="pass-icon" aria-hidden="true">&#128241;</div>
           <p class="pass-label">Pass the phone to</p>
           <p id="reveal-player-name" class="pass-name">Alex</p>
-          <p class="pass-hint">Make sure nobody else is looking at the screen.</p>
-          <button type="button" id="btn-reveal-show" class="btn btn--primary btn--xl">
-            Tap to See Your Word
-          </button>
+
+          <!-- Hold-to-Reveal anti-peek box (used when Hold to Reveal is enabled) -->
+          <div id="reveal-hold-zone" class="hold-reveal-zone" hidden>
+            <div class="secret-card secret-card--hold">
+              <p id="reveal-hold-caption" class="secret-caption">Classified</p>
+              <p id="reveal-hold-word" class="secret-word secret-word--masked">Hold button to view</p>
+              <p id="reveal-hold-cat" class="secret-cat-hint" hidden></p>
+            </div>
+            <button type="button" id="btn-reveal-hold" class="btn btn--primary btn--xl hold-btn">
+              Hold to See Your Word
+            </button>
+            <button type="button" id="btn-reveal-hold-next" class="btn btn--secondary btn--lg" disabled>
+              Pass to Next Player
+            </button>
+          </div>
+
+          <!-- Classic Tap-to-Reveal trigger (used when Hold to Reveal is disabled) -->
+          <div id="reveal-tap-zone" class="tap-reveal-zone">
+            <p class="pass-hint">Make sure nobody else is looking at the screen.</p>
+            <button type="button" id="btn-reveal-show" class="btn btn--primary btn--xl">
+              Tap to See Your Word
+            </button>
+          </div>
         </div>
 
-        <!-- Word Revealed View (identical styling for ALL players — zero role tells) -->
+        <!-- Word Revealed View (Tap mode — identical styling for ALL players) -->
         <div id="reveal-word-panel" class="pass-panel" hidden>
           <span id="reveal-word-player" class="pill pill--muted">Alex</span>
           <div class="secret-card">
             <p class="secret-caption">Your secret word</p>
             <p id="reveal-secret-text" class="secret-word"></p>
+            <p id="reveal-tap-cat" class="secret-cat-hint" hidden></p>
           </div>
           <p class="pass-hint">Memorize it, then hide before passing the phone.</p>
           <button type="button" id="btn-reveal-hide" class="btn btn--primary btn--xl">
@@ -255,7 +307,10 @@
         </div>
 
         <div class="card">
-          <h3 class="card-title">Speaking Order</h3>
+          <div class="card-header">
+            <h3 class="card-title">Speaking Order</h3>
+            <button type="button" id="btn-clue-peek" class="link-btn">Forgot word?</button>
+          </div>
           <ol id="clue-order-list" class="order-list"></ol>
         </div>
 
@@ -287,7 +342,10 @@
         <div class="card full-width">
           <div class="card-header">
             <h3 class="card-title">Remaining Players</h3>
-            <span id="disc-alive-count" class="pill pill--muted"></span>
+            <div class="card-header-actions">
+              <button type="button" id="btn-disc-peek" class="link-btn">Forgot word?</button>
+              <span id="disc-alive-count" class="pill pill--muted"></span>
+            </div>
           </div>
           <ul id="disc-alive-list" class="alive-pills"></ul>
         </div>
@@ -363,6 +421,18 @@
           </form>
         </div>
 
+        <!-- WhiteMan Host Close-Guess Approval (when guess is not exact match) -->
+        <div id="elim-mrwhite-review" class="card card--gold full-width" hidden>
+          <h3 class="card-title">Close Enough?</h3>
+          <p class="helper-text">WhiteMan guessed:</p>
+          <p id="elim-review-guess-text" class="review-guess-quote"></p>
+          <p class="helper-text">Let the group decide if it counts (Civilian word stays hidden).</p>
+          <div class="two-col full-width">
+            <button type="button" id="btn-mw-accept" class="btn btn--primary btn--md">Count as Correct</button>
+            <button type="button" id="btn-mw-reject" class="btn btn--danger btn--md">Wrong</button>
+          </div>
+        </div>
+
         <p id="elim-mrwhite-feedback" class="banner" hidden></p>
 
         <div class="sticky-footer">
@@ -406,10 +476,20 @@
           <ul id="results-roles-list" class="results-list"></ul>
         </div>
 
+        <!-- Session Awards / Superlatives -->
+        <div id="results-awards-card" class="card" hidden>
+          <h3 class="card-title">Session Awards</h3>
+          <ul id="results-awards-list" class="awards-grid"></ul>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Scoreboard</h3>
-            <span id="results-target-pill" class="pill pill--muted" hidden></span>
+            <div class="card-header-actions">
+              <span id="results-target-pill" class="pill pill--muted" hidden></span>
+              <button type="button" id="btn-edit-roster" class="link-btn">Edit Players</button>
+              <button type="button" id="btn-copy-scoreboard" class="link-btn">Copy</button>
+            </div>
           </div>
           <ol id="results-scoreboard" class="scoreboard-list"></ol>
         </div>
@@ -431,7 +511,7 @@
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Built-in Word Bank</h3>
-            <span id="words-builtin-total" class="pill pill--accent">500 built-in</span>
+            <span id="words-builtin-total" class="pill pill--accent">700 built-in</span>
           </div>
           <p id="words-used-summary" class="helper-text"></p>
           <div id="words-pack-grid" class="pack-stats-grid"></div>
@@ -553,6 +633,13 @@
             <input type="checkbox" id="set-theme-light" role="switch" class="toggle-switch">
           </div>
           <div class="setting-row">
+            <label class="setting-info" for="set-hold-reveal">
+              <span class="setting-label">Hold to Reveal Word</span>
+              <span class="setting-desc">Anti-peek: word only shows while holding down</span>
+            </label>
+            <input type="checkbox" id="set-hold-reveal" role="switch" class="toggle-switch">
+          </div>
+          <div class="setting-row">
             <label class="setting-info" for="set-sound">
               <span class="setting-label">Sound Effects</span>
               <span class="setting-desc">Subtle chimes for reveals, timers, and wins</span>
@@ -631,6 +718,17 @@
           </div>
         </div>
 
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">About &amp; Updates</h3>
+            <span id="settings-version-pill" class="pill pill--muted">v1.6</span>
+          </div>
+          <p class="helper-text">See every feature and fix added to Mr. Impostor.</p>
+          <button type="button" id="btn-settings-changelog" class="btn btn--secondary btn--md">
+            View Changelog
+          </button>
+        </div>
+
         <div class="card card--danger-zone">
           <h3 class="card-title">Data</h3>
           <p class="helper-text">Clears saved players, custom words, used-pair history, active game, and restores default settings.</p>
@@ -638,6 +736,11 @@
             Reset All Data
           </button>
         </div>
+      </section>
+      <!-- ==================== 12. CHANGELOG SCREEN ==================== -->
+      <section id="screen-changelog" class="screen" aria-labelledby="changelog-heading" hidden>
+        <h2 id="changelog-heading" class="sr-only">Changelog</h2>
+        <div id="changelog-list" class="changelog-list"></div>
       </section>
     </main>
   </div>
@@ -653,6 +756,64 @@
       <button type="submit" value="cancel" id="btn-confirm-cancel" class="btn btn--ghost btn--md" autofocus>Cancel</button>
       <button type="submit" value="confirm" id="btn-confirm-ok" class="btn btn--danger btn--md">Confirm</button>
     </form>
+  </dialog>
+
+  <!-- Native Save Player Group Dialog -->
+  <dialog id="dialog-save-preset" class="modal" aria-labelledby="preset-title">
+    <h1 id="preset-title" class="modal-title">Save Player Group</h1>
+    <p class="modal-body">Give this roster a name so you can load it in one tap next time.</p>
+    <form id="form-save-preset" class="stack-form" novalidate>
+      <label for="input-preset-name" class="sr-only">Group name</label>
+      <input type="text" id="input-preset-name" class="input" placeholder="e.g. Barkada, Family..." maxlength="24" autocomplete="off">
+      <p id="preset-error" class="field-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-preset-cancel" class="btn btn--ghost btn--md">Cancel</button>
+        <button type="submit" id="btn-preset-submit" class="btn btn--primary btn--md">Save Group</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Forgot Word? Private Peek Dialog -->
+  <dialog id="dialog-peek" class="modal modal--wide" aria-labelledby="peek-title">
+    <h1 id="peek-title" class="modal-title">Forgot Your Word?</h1>
+    <div id="peek-pick-step" class="stack-form">
+      <p class="modal-body">Tap your name, then hold to quietly peek at your word.</p>
+      <div id="peek-player-grid" class="peek-grid"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-peek-close-1" class="btn btn--ghost btn--sm">Close</button>
+      </div>
+    </div>
+    <div id="peek-hold-step" class="stack-form" hidden>
+      <p id="peek-hand-label" class="modal-body"></p>
+      <div class="secret-card secret-card--hold secret-card--compact">
+        <p class="secret-caption">Private Peek</p>
+        <p id="peek-word-display" class="secret-word secret-word--masked">Hold button to peek</p>
+        <p id="peek-cat-hint" class="secret-cat-hint" hidden></p>
+      </div>
+      <button type="button" id="btn-peek-hold" class="btn btn--primary btn--lg hold-btn">
+        Hold to Peek Word
+      </button>
+      <div class="modal-actions">
+        <button type="button" id="btn-peek-back" class="btn btn--ghost btn--sm">Different Player</button>
+        <button type="button" id="btn-peek-done" class="btn btn--secondary btn--sm">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Edit Players Between Rounds Dialog -->
+  <dialog id="dialog-roster" class="modal modal--wide" aria-labelledby="roster-title">
+    <h1 id="roster-title" class="modal-title">Edit Players (Keep Scores)</h1>
+    <p class="modal-body">Add latecomers at 0 pts or remove departing players before the next round.</p>
+    <form id="form-roster-add" class="inline-form" novalidate>
+      <label for="input-roster-name" class="sr-only">New player name</label>
+      <input type="text" id="input-roster-name" class="input" placeholder="Add player name..." maxlength="24" autocomplete="off" autocapitalize="words">
+      <button type="submit" id="btn-roster-add" class="btn btn--primary btn--sm">Add</button>
+    </form>
+    <p id="roster-error" class="field-error" role="alert" hidden></p>
+    <ul id="roster-edit-list" class="player-chips"></ul>
+    <div class="modal-actions">
+      <button type="button" id="btn-roster-done" class="btn btn--primary btn--md">Done</button>
+    </div>
   </dialog>
 
   <!-- Native JSON Import / Export Dialog for My Words -->

@@ -7,6 +7,7 @@ export class StorageService {
     THEME: "mr_impostor_theme",
     SETTINGS: "mr_impostor_settings_v1",
     SETUP: "mr_impostor_setup_v1",
+    PRESETS: "mr_impostor_presets_v1",
     CUSTOM_WORDS: "mr_impostor_custom_words_v1",
     USED_PAIRS: "mr_impostor_used_pairs_v1",
     GAME: "mr_impostor_game_v1"

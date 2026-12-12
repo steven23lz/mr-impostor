@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import { GameEngine } from "./gameEngine.js";
-import { MIN_PLAYERS, MAX_PLAYERS, cleanLabel } from "./utils.js";
+import { MIN_PLAYERS, MAX_PLAYERS, cleanLabel, shuffle } from "./utils.js";
 
 export class SetupView {
   #ctx;
@@ -18,10 +18,13 @@ export class SetupView {
 
   #cacheDOM() {
     const ids = [
-      "setup-player-count", "form-add-player", "input-player-name", "btn-add-player",
+      "setup-player-count", "btn-shuffle-seats", "form-add-player", "input-player-name", "btn-add-player",
       "player-input-error", "setup-player-list", "setup-player-hint",
+      "btn-save-preset", "setup-presets-list", "setup-presets-empty",
+      "dialog-save-preset", "form-save-preset", "input-preset-name", "preset-error", "btn-preset-cancel",
       "setup-role-summary", "btn-imp-dec", "setup-imp-count", "btn-imp-inc",
-      "toggle-mr-white", "mr-white-hint",
+      "toggle-mr-white", "mr-white-hint", "row-wm-hint", "toggle-wm-hint",
+      "toggle-mystery-mode", "mystery-mode-hint",
       "btn-elims-dec", "setup-max-elims", "btn-elims-inc", "max-elims-hint",
       "btn-toggle-all-cats", "setup-categories",
       "setup-difficulty", "setup-pool-info", "toggle-clue-timer", "toggle-disc-timer",
@@ -83,6 +86,22 @@ export class SetupView {
     });
 
     d["setup-player-list"].addEventListener("click", (e) => {
+      const moveBtn = e.target.closest(".player-chip-move");
+      if (moveBtn) {
+        const idx = Number(moveBtn.dataset.index);
+        const dir = Number(moveBtn.dataset.move);
+        const target = idx + dir;
+        const list = this.#ctx.setup.players;
+        if (target < 0 || target >= list.length) return;
+        const tmp = list[idx];
+        list[idx] = list[target];
+        list[target] = tmp;
+        sound.play("tap");
+        this.#ctx.saveSetup();
+        this.render();
+        return;
+      }
+
       const btn = e.target.closest(".player-chip-remove");
       if (!btn) return;
       const idx = Number(btn.dataset.index);
@@ -91,6 +110,81 @@ export class SetupView {
       this.#ctx.setup.players.splice(idx, 1);
       GameEngine.clampSetupRoles(this.#ctx.setup, true);
       this.#ctx.saveSetup();
+      this.render();
+    });
+
+    d["btn-shuffle-seats"].addEventListener("click", () => {
+      if (this.#ctx.setup.players.length < 2) return;
+      this.#ctx.setup.players = shuffle(this.#ctx.setup.players);
+      sound.play("next");
+      this.#ctx.saveSetup();
+      this.#ctx.overlay.showToast("Seating order shuffled!", 1500);
+      this.render();
+    });
+
+    // Saved Player Groups (Presets)
+    d["btn-save-preset"].addEventListener("click", () => {
+      if (this.#ctx.setup.players.length < MIN_PLAYERS) {
+        sound.play("error");
+        this.#ctx.overlay.showToast(`Add at least ${MIN_PLAYERS} players before saving a group.`);
+        return;
+      }
+      sound.play("tap");
+      d["input-preset-name"].value = "";
+      d["preset-error"].hidden = true;
+      d["dialog-save-preset"].showModal();
+      d["input-preset-name"].focus();
+    });
+
+    d["btn-preset-cancel"].addEventListener("click", () => {
+      sound.play("tap");
+      d["dialog-save-preset"].close();
+    });
+
+    d["form-save-preset"].addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = cleanLabel(d["input-preset-name"].value);
+      if (!name) {
+        d["preset-error"].textContent = "Enter a group name (e.g. Barkada).";
+        d["preset-error"].hidden = false;
+        sound.play("error");
+        return;
+      }
+      this.#ctx.presets.save(name, this.#ctx.setup.players);
+      d["preset-error"].hidden = true;
+      d["dialog-save-preset"].close();
+      sound.play("add");
+      this.#ctx.overlay.showToast(`Saved group "${name}"!`);
+      this.#renderPresets();
+    });
+
+    d["setup-presets-list"].addEventListener("click", async (e) => {
+      const delBtn = e.target.closest(".preset-chip-del");
+      if (delBtn) {
+        const preset = this.#ctx.presets.getById(delBtn.dataset.id);
+        if (!preset) return;
+        const ok = await this.#ctx.overlay.confirm(
+          "Delete saved group?",
+          `Remove "${preset.name}" (${preset.players.length} players)?`,
+          "Delete",
+          true
+        );
+        if (ok) {
+          this.#ctx.presets.remove(preset.id);
+          sound.play("hide");
+          this.#renderPresets();
+        }
+        return;
+      }
+      const loadBtn = e.target.closest(".preset-chip-load");
+      if (!loadBtn) return;
+      const preset = this.#ctx.presets.getById(loadBtn.dataset.id);
+      if (!preset) return;
+      this.#ctx.setup.players = preset.players.slice(0, MAX_PLAYERS);
+      GameEngine.clampSetupRoles(this.#ctx.setup, true);
+      this.#ctx.saveSetup();
+      sound.play("add");
+      this.#ctx.overlay.showToast(`Loaded "${preset.name}" (${preset.players.length} players)!`);
       this.render();
     });
 
@@ -118,6 +212,19 @@ export class SetupView {
       const setup = this.#ctx.setup;
       setup.includeMrWhite = e.target.checked;
       GameEngine.clampSetupRoles(setup, false);
+      sound.play(e.target.checked ? "toggleOn" : "toggleOff");
+      this.#ctx.saveSetup();
+      this.#renderRolesAndStart();
+    });
+
+    d["toggle-wm-hint"].addEventListener("change", (e) => {
+      this.#ctx.setup.whiteManHint = e.target.checked;
+      sound.play(e.target.checked ? "toggleOn" : "toggleOff");
+      this.#ctx.saveSetup();
+    });
+
+    d["toggle-mystery-mode"].addEventListener("change", (e) => {
+      this.#ctx.setup.mysteryMode = e.target.checked;
       sound.play(e.target.checked ? "toggleOn" : "toggleOff");
       this.#ctx.saveSetup();
       this.#renderRolesAndStart();
@@ -218,6 +325,8 @@ export class SetupView {
           difficulty: setup.difficulty,
           impostorCount: setup.impostorCount,
           includeMrWhite: setup.includeMrWhite,
+          whiteManHint: Boolean(setup.whiteManHint),
+          mysteryMode: Boolean(setup.mysteryMode),
           maxEliminations: Number(setup.maxEliminations) || 0,
           useClueTimer: setup.useClueTimer,
           useDiscussionTimer: setup.useDiscussionTimer
@@ -255,16 +364,45 @@ export class SetupView {
       const span = document.createElement("span");
       span.className = "player-chip-name";
       span.textContent = name;
+
+      const actions = document.createElement("span");
+      actions.className = "player-chip-actions";
+
+      if (idx > 0) {
+        const up = document.createElement("button");
+        up.type = "button";
+        up.className = "player-chip-move";
+        up.dataset.index = String(idx);
+        up.dataset.move = "-1";
+        up.setAttribute("aria-label", `Move ${name} earlier`);
+        up.textContent = "↑";
+        actions.appendChild(up);
+      }
+      if (idx < n - 1) {
+        const down = document.createElement("button");
+        down.type = "button";
+        down.className = "player-chip-move";
+        down.dataset.index = String(idx);
+        down.dataset.move = "1";
+        down.setAttribute("aria-label", `Move ${name} later`);
+        down.textContent = "↓";
+        actions.appendChild(down);
+      }
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "player-chip-remove";
       btn.dataset.index = String(idx);
       btn.setAttribute("aria-label", `Remove ${name}`);
       btn.textContent = "×";
-      li.append(seat, span, btn);
+      actions.appendChild(btn);
+
+      li.append(seat, span, actions);
       frag.appendChild(li);
     });
     d["setup-player-list"].replaceChildren(frag);
+    d["btn-shuffle-seats"].hidden = n < 2;
+    this.#renderPresets();
 
     const atMax = n >= MAX_PLAYERS;
     d["input-player-name"].disabled = atMax;
@@ -338,7 +476,18 @@ export class SetupView {
       ? "Gets no word and must bluff"
       : "Needs at least 5 players to keep a Civilian majority";
 
-    const mwCount = d["toggle-mr-white"].checked ? 1 : 0;
+    const mwOn = d["toggle-mr-white"].checked;
+    d["row-wm-hint"].hidden = !mwOn;
+    d["toggle-wm-hint"].checked = mwOn && Boolean(setup.whiteManHint);
+
+    const mysteryAllowed = n >= 5;
+    d["toggle-mystery-mode"].checked = mysteryAllowed && Boolean(setup.mysteryMode);
+    d["toggle-mystery-mode"].disabled = !mysteryAllowed;
+    d["mystery-mode-hint"].textContent = mysteryAllowed
+      ? "Randomize hidden role count so nobody can count"
+      : "Needs at least 5 players";
+
+    const mwCount = mwOn ? 1 : 0;
     const maxImp = n >= MIN_PLAYERS ? Math.max(1, maxNonCiv - mwCount) : 1;
     d["setup-imp-count"].textContent = String(setup.impostorCount);
     d["btn-imp-dec"].disabled = setup.impostorCount <= 1 || n < MIN_PLAYERS;
@@ -358,11 +507,46 @@ export class SetupView {
     if (n < MIN_PLAYERS) {
       const need = MIN_PLAYERS - n;
       d["setup-role-summary"].textContent = `Need ${need} more player${need === 1 ? "" : "s"}`;
+    } else if (d["toggle-mystery-mode"].checked) {
+      d["setup-role-summary"].textContent = "Mystery Roles · Hidden Count";
     } else {
       d["setup-role-summary"].textContent = `${civCount} Civ · ${setup.impostorCount} Imp${mwCount ? " · 1 WhiteMan" : ""}`;
     }
 
     this.#updatePoolAndStart();
+  }
+
+  #renderPresets() {
+    const d = this.#dom;
+    const list = this.#ctx.presets.all;
+    if (list.length === 0) {
+      d["setup-presets-list"].replaceChildren();
+      d["setup-presets-empty"].hidden = false;
+      return;
+    }
+    d["setup-presets-empty"].hidden = true;
+    const frag = document.createDocumentFragment();
+    for (const preset of list) {
+      const wrap = document.createElement("span");
+      wrap.className = "preset-chip";
+
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "preset-chip-load";
+      loadBtn.dataset.id = preset.id;
+      loadBtn.textContent = `${preset.name} (${preset.players.length})`;
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "preset-chip-del";
+      delBtn.dataset.id = preset.id;
+      delBtn.setAttribute("aria-label", `Delete group ${preset.name}`);
+      delBtn.textContent = "×";
+
+      wrap.append(loadBtn, delBtn);
+      frag.appendChild(wrap);
+    }
+    d["setup-presets-list"].replaceChildren(frag);
   }
 
   #updatePoolAndStart() {
