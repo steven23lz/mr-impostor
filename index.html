@@ -140,6 +140,18 @@
             </label>
             <input type="checkbox" id="toggle-mr-white" role="switch" class="toggle-switch">
           </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Max Eliminations</span>
+              <span id="max-elims-hint" class="setting-desc">Off &mdash; play until Final 2</span>
+            </div>
+            <div class="stepper" role="group" aria-label="Max eliminations limit">
+              <button type="button" id="btn-elims-dec" class="stepper-btn" aria-label="Decrease max eliminations">&minus;</button>
+              <span id="setup-max-elims" class="stepper-val" aria-live="polite">Off</span>
+              <button type="button" id="btn-elims-inc" class="stepper-btn" aria-label="Increase max eliminations">+</button>
+            </div>
+          </div>
         </div>
 
         <!-- Categories & Difficulty Card -->
@@ -225,7 +237,10 @@
       <!-- ==================== 4. CLUE ROUND SCREEN ==================== -->
       <section id="screen-clues" class="screen" aria-labelledby="clues-heading" hidden>
         <div class="phase-header">
-          <span id="clues-subround" class="pill pill--accent">Clue Round 1</span>
+          <div class="phase-badges">
+            <span id="clues-subround" class="pill pill--accent">Clue Round 1</span>
+            <span id="clues-elims-badge" class="pill pill--muted" hidden></span>
+          </div>
           <h2 id="clues-heading" class="phase-title">Give Your Clue</h2>
           <p class="phase-subtitle">Say one short clue out loud. Do not say your secret word!</p>
         </div>
@@ -254,7 +269,10 @@
       <!-- ==================== 5. DISCUSSION SCREEN ==================== -->
       <section id="screen-discussion" class="screen screen--centered" aria-labelledby="disc-heading" hidden>
         <div class="phase-header">
-          <span class="pill pill--accent">Discussion</span>
+          <div class="phase-badges">
+            <span class="pill pill--accent">Discussion</span>
+            <span id="disc-elims-badge" class="pill pill--muted" hidden></span>
+          </div>
           <h2 id="disc-heading" class="phase-title">Time to Debate</h2>
           <p class="phase-subtitle">Talk it out! Who gave a suspicious clue?</p>
         </div>
@@ -290,6 +308,7 @@
           <div class="phase-badges">
             <span class="pill pill--danger">Group Vote</span>
             <span id="vote-alive-count" class="pill pill--muted"></span>
+            <span id="vote-elims-badge" class="pill pill--muted" hidden></span>
           </div>
           <h2 id="vote-heading" class="phase-title">Who Was Voted Out?</h2>
           <p class="phase-subtitle">Vote together in real life, then pick who to eliminate — or skip to keep playing.</p>
@@ -502,10 +521,10 @@
           <h3 class="card-title">How a Round Flows</h3>
           <ol class="rules-steps">
             <li><strong>Secret Reveal:</strong> Pass the phone around. Tap to view your word privately, then tap Hide before handing it off.</li>
-            <li><strong>Clue Round:</strong> Each player says one short clue out loud (never say the word!). The starting speaker rotates forward by one player every clue round and every new round.</li>
+            <li><strong>Clue Round:</strong> Each player says one short clue out loud (never say the word!). Mr. White never starts first on Clue Round 1, and the starting speaker rotates forward by one player each round.</li>
             <li><strong>Discussion:</strong> Debate who sounded a little too vague or slightly off.</li>
-            <li><strong>Group Vote or Skip:</strong> Vote out loud in real life and tap <em>Choose Who to Eliminate</em> (with a confirmation step), or tap <em>Skip Elimination</em> right away for another clue round.</li>
-            <li><strong>Elimination &amp; Repeat:</strong> Reveal the eliminated player's role (only an Impostor's word is shown mid-round so the Civilian word stays secret). Keep playing until one side wins!</li>
+            <li><strong>Group Vote or Skip:</strong> Vote out loud in real life and tap <em>Choose Who to Eliminate</em> (with a confirmation step), or tap <em>Skip Elimination</em> right away for another clue round (skipping does not use an elimination chance).</li>
+            <li><strong>Elimination &amp; Repeat:</strong> Reveal the eliminated player's role (secret words stay hidden mid-round until all Impostors are caught). Keep playing until one side wins!</li>
           </ol>
         </div>
 
@@ -513,7 +532,7 @@
           <h3 class="card-title">How to Win</h3>
           <ul class="rules-list">
             <li><strong>Civilians win</strong> when every Impostor and Mr. White is eliminated.</li>
-            <li><strong>Impostors win</strong> when only 2 players remain and at least one is an Impostor.</li>
+            <li><strong>Impostors win</strong> when only 2 players remain, when they outnumber the last Civilian, or if Civilians run out of <em>Max Eliminations</em> (when enabled in Setup).</li>
             <li><strong>Mr. White wins</strong> by guessing the Civilian word when caught, or by surviving to the final 2.</li>
             <li><strong>Shared win:</strong> If the final 2 are an Impostor and Mr. White, both win!</li>
           </ul>

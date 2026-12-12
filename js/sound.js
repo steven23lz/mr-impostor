@@ -167,11 +167,28 @@ export class SoundEngine {
           this.#note({ freq: 587.33, delay: 0.26, duration: 0.16, gain: 0.16, wave: "sine" });
           this.#note({ freq: 880, delay: 0.4, duration: 0.3, gain: 0.16, wave: "sine" });
           break;
+        case "winCivilian":
         case "win":
+          // Bright heroic major victory fanfare for Civilians
           this.#note({ freq: 523.25, duration: 0.12, gain: 0.16, wave: "triangle" });
           this.#note({ freq: 659.25, delay: 0.09, duration: 0.12, gain: 0.16, wave: "triangle" });
           this.#note({ freq: 783.99, delay: 0.18, duration: 0.14, gain: 0.17, wave: "triangle" });
-          this.#note({ freq: 1046.5, delay: 0.28, duration: 0.34, gain: 0.18, wave: "sine" });
+          this.#note({ freq: 1046.5, delay: 0.28, duration: 0.36, gain: 0.18, wave: "sine" });
+          break;
+        case "winImpostor":
+          // Dramatic spy-villain payoff fanfare when the Impostor escapes / wins
+          this.#note({ freq: 440, duration: 0.14, gain: 0.16, wave: "sawtooth" });
+          this.#note({ freq: 523.25, delay: 0.12, duration: 0.14, gain: 0.16, wave: "sawtooth" });
+          this.#note({ freq: 622.25, delay: 0.24, duration: 0.16, gain: 0.17, wave: "triangle" });
+          this.#note({ freq: 880, delay: 0.38, duration: 0.42, gain: 0.18, wave: "triangle" });
+          this.#note({ freq: 440, delay: 0.38, duration: 0.42, gain: 0.14, wave: "sawtooth" });
+          break;
+        case "winMrWhite":
+          // Shimmering golden mystery flourish for Mr. White victory
+          this.#note({ freq: 587.33, duration: 0.11, gain: 0.16, wave: "sine" });
+          this.#note({ freq: 739.99, delay: 0.09, duration: 0.12, gain: 0.16, wave: "triangle" });
+          this.#note({ freq: 880, delay: 0.18, duration: 0.14, gain: 0.17, wave: "sine" });
+          this.#note({ freq: 1174.66, delay: 0.29, duration: 0.38, gain: 0.18, wave: "triangle" });
           break;
         default:
           this.#note({ freq: 560, duration: 0.05, gain: 0.1, wave: "sine" });

@@ -86,6 +86,11 @@ export class GameEngine {
     const mw = setup.includeMrWhite ? 1 : 0;
     const maxImp = Math.max(1, maxNonCiv - mw);
     setup.impostorCount = Math.min(Math.max(1, setup.impostorCount), maxImp);
+
+    // Clamp custom elimination limit to valid range (0 = Off, max = n - 2)
+    const maxAllowedElims = Math.max(0, n - 2);
+    const curElims = Number(setup.maxEliminations) || 0;
+    setup.maxEliminations = Math.min(Math.max(0, curElims), maxAllowedElims);
   }
 
   reload() {
@@ -164,15 +169,18 @@ export class GameEngine {
     });
 
     const normalizedStart = ((startOffset % n) + n) % n;
+    const maxAllowedElims = Math.max(0, n - 2);
+    const maxElims = Math.min(Math.max(0, Number(config.maxEliminations) || 0), maxAllowedElims);
 
     this.#state = {
       phase: "reveal",
       roundNumber,
       subRound: 1,
+      eliminationsUsed: 0,
       roundStartOffset: normalizedStart,
       clueStartCursor: normalizedStart,
       lastStarterIndex: normalizedStart,
-      config,
+      config: { ...config, maxEliminations: maxElims },
       scores,
       civilianWord: pair.civilianWord,
       impostorWord: pair.impostorWord,
@@ -208,7 +216,8 @@ export class GameEngine {
     return "reveal";
   }
 
-  // Rotating speaking order: walks circularly from clueStartCursor so the starting player rotates each clue round
+  // Rotating speaking order: walks circularly from clueStartCursor so the starting player rotates each clue round.
+  // On Clue Round 1, Mr. White never speaks 1st (shifts forward by 1 seat so they hear at least one clue first).
   startClueRound(advanceRotation = false) {
     const players = this.#state.players;
     const n = players.length;
@@ -218,7 +227,17 @@ export class GameEngine {
       this.#state.clueStartCursor = (prevStarter + 1) % n;
     }
 
-    const start = typeof this.#state.clueStartCursor === "number" ? this.#state.clueStartCursor : 0;
+    let start = typeof this.#state.clueStartCursor === "number" ? this.#state.clueStartCursor : 0;
+    if (this.#state.subRound === 1) {
+      for (let shift = 0; shift < n; shift++) {
+        const candidateIdx = (start + shift) % n;
+        if (players[candidateIdx].alive && players[candidateIdx].role !== "mrwhite") {
+          start = candidateIdx;
+          break;
+        }
+      }
+    }
+
     const order = [];
     let firstAliveIdx = start;
 
@@ -264,6 +283,7 @@ export class GameEngine {
     if (!target || !target.alive) return null;
 
     target.alive = false;
+    this.#state.eliminationsUsed = (this.#state.eliminationsUsed || 0) + 1;
     this.#state.phase = "elimination";
     this.#state.elimination = {
       playerId: target.id,
@@ -299,8 +319,11 @@ export class GameEngine {
   evaluateAndAdvance(pointValues) {
     const elim = this.#state.elimination;
     const alive = this.getAlivePlayers();
+    const aliveCivilians = alive.filter((p) => p.role === "civilian");
     const aliveImpostors = alive.filter((p) => p.role === "impostor");
     const aliveMrWhite = alive.filter((p) => p.role === "mrwhite");
+    const maxElims = Number(this.#state.config?.maxEliminations) || 0;
+    const elimsUsed = Number(this.#state.eliminationsUsed) || 0;
 
     if (elim?.mrWhiteGuessCorrect) {
       return this.#finalizeRound({
@@ -319,26 +342,63 @@ export class GameEngine {
       }, pointValues);
     }
 
-    if (alive.length <= 2) {
+    // Custom Max Eliminations limit reached while hidden roles still survive
+    if (maxElims > 0 && elimsUsed >= maxElims) {
       if (aliveImpostors.length > 0 && aliveMrWhite.length > 0) {
         return this.#finalizeRound({
           title: "Impostor & Mr. White Win!",
-          reason: "Both an Impostor and Mr. White survived to the final 2!",
+          reason: `Survived all ${maxElims} eliminations without being caught!`,
           winners: ["impostor", "mrwhite"],
           mrWhiteWinType: "survive"
         }, pointValues);
       }
       if (aliveImpostors.length > 0) {
         return this.#finalizeRound({
-          title: "Impostors Win!",
-          reason: "An Impostor survived to the final 2 players!",
+          title: aliveImpostors.length > 1 ? "Impostors Win!" : "Impostor Wins!",
+          reason: `Civilians used all ${maxElims} eliminations — the Impostor escaped!`,
           winners: ["impostor"]
         }, pointValues);
       }
       if (aliveMrWhite.length > 0) {
         return this.#finalizeRound({
           title: "Mr. White Wins!",
-          reason: "Mr. White survived to the final 2 players!",
+          reason: `Mr. White survived all ${maxElims} eliminations!`,
+          winners: ["mrwhite"],
+          mrWhiteWinType: "survive"
+        }, pointValues);
+      }
+    }
+
+    // Classic Final 2 OR mathematically unwinnable multi-impostor endgame (0 Civilians, or 1 Civilian vs 2+ Impostors)
+    const unwinnableForCivs =
+      alive.length <= 2 ||
+      aliveCivilians.length === 0 ||
+      (aliveCivilians.length <= 1 && aliveImpostors.length >= 2);
+
+    if (unwinnableForCivs) {
+      const endgameMsg = alive.length <= 2
+        ? "survived to the final 2 players!"
+        : "outnumbered the remaining Civilians!";
+
+      if (aliveImpostors.length > 0 && aliveMrWhite.length > 0) {
+        return this.#finalizeRound({
+          title: "Impostor & Mr. White Win!",
+          reason: `Both an Impostor and Mr. White ${endgameMsg}`,
+          winners: ["impostor", "mrwhite"],
+          mrWhiteWinType: "survive"
+        }, pointValues);
+      }
+      if (aliveImpostors.length > 0) {
+        return this.#finalizeRound({
+          title: aliveImpostors.length > 1 ? "Impostors Win!" : "Impostor Wins!",
+          reason: `${aliveImpostors.length > 1 ? "The Impostors" : "An Impostor"} ${endgameMsg}`,
+          winners: ["impostor"]
+        }, pointValues);
+      }
+      if (aliveMrWhite.length > 0) {
+        return this.#finalizeRound({
+          title: "Mr. White Wins!",
+          reason: `Mr. White ${endgameMsg}`,
           winners: ["mrwhite"],
           mrWhiteWinType: "survive"
         }, pointValues);

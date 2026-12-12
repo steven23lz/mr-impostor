@@ -21,7 +21,9 @@ export class SetupView {
       "setup-player-count", "form-add-player", "input-player-name", "btn-add-player",
       "player-input-error", "setup-player-list", "setup-player-hint",
       "setup-role-summary", "btn-imp-dec", "setup-imp-count", "btn-imp-inc",
-      "toggle-mr-white", "mr-white-hint", "btn-toggle-all-cats", "setup-categories",
+      "toggle-mr-white", "mr-white-hint",
+      "btn-elims-dec", "setup-max-elims", "btn-elims-inc", "max-elims-hint",
+      "btn-toggle-all-cats", "setup-categories",
       "setup-difficulty", "setup-pool-info", "toggle-clue-timer", "toggle-disc-timer",
       "setup-clue-timer-desc", "setup-disc-timer-desc", "setup-start-error", "btn-start-game"
     ];
@@ -121,6 +123,27 @@ export class SetupView {
       this.#renderRolesAndStart();
     });
 
+    d["btn-elims-dec"].addEventListener("click", () => {
+      const setup = this.#ctx.setup;
+      const cur = Number(setup.maxEliminations) || 0;
+      if (cur <= 0) return;
+      setup.maxEliminations = cur - 1;
+      sound.play("tap");
+      this.#ctx.saveSetup();
+      this.#renderRolesAndStart();
+    });
+
+    d["btn-elims-inc"].addEventListener("click", () => {
+      const setup = this.#ctx.setup;
+      const maxAllowed = Math.max(0, setup.players.length - 2);
+      const cur = Number(setup.maxEliminations) || 0;
+      if (cur >= maxAllowed) return;
+      setup.maxEliminations = cur + 1;
+      sound.play("tap");
+      this.#ctx.saveSetup();
+      this.#renderRolesAndStart();
+    });
+
     d["setup-categories"].addEventListener("click", (e) => {
       const btn = e.target.closest(".cat-chip");
       if (!btn) return;
@@ -195,6 +218,7 @@ export class SetupView {
           difficulty: setup.difficulty,
           impostorCount: setup.impostorCount,
           includeMrWhite: setup.includeMrWhite,
+          maxEliminations: Number(setup.maxEliminations) || 0,
           useClueTimer: setup.useClueTimer,
           useDiscussionTimer: setup.useDiscussionTimer
         }
@@ -319,6 +343,16 @@ export class SetupView {
     d["setup-imp-count"].textContent = String(setup.impostorCount);
     d["btn-imp-dec"].disabled = setup.impostorCount <= 1 || n < MIN_PLAYERS;
     d["btn-imp-inc"].disabled = setup.impostorCount >= maxImp || n < MIN_PLAYERS;
+
+    const maxAllowedElims = Math.max(0, n - 2);
+    const curElims = Math.min(Math.max(0, Number(setup.maxEliminations) || 0), maxAllowedElims);
+    setup.maxEliminations = curElims;
+    d["setup-max-elims"].textContent = curElims === 0 ? "Off" : String(curElims);
+    d["btn-elims-dec"].disabled = curElims <= 0 || n < MIN_PLAYERS;
+    d["btn-elims-inc"].disabled = curElims >= maxAllowedElims || n < MIN_PLAYERS;
+    d["max-elims-hint"].textContent = curElims === 0
+      ? "Off — play until Final 2"
+      : `Hidden roles win if still alive after ${curElims} elimination${curElims === 1 ? "" : "s"}`;
 
     const civCount = Math.max(0, n - setup.impostorCount - mwCount);
     if (n < MIN_PLAYERS) {

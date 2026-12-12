@@ -15,15 +15,15 @@ A fast, offline-first, pass-and-play social deduction word party game designed t
    - Word direction is randomly flipped (50/50) each round so pairs cannot be memorized.
    - Civilian majority is always enforced at game start.
 2. **Secret Reveal:** Pass the phone around. Each player taps to view their secret word privately, then taps **Hide & Pass** so nobody else can peek.
-3. **Clue Round:** Each player gives one short verbal clue out loud without saying their word. The starting speaker rotates forward by one player every clue round and every new round.
-4. **Discussion & Group Vote:** Debate out loud, then either tap **Skip Elimination — Next Clue Round** or tap **Choose Who to Eliminate** (with a 2nd confirmation prompt).
-   - **Word Privacy:** Only an eliminated **Impostor's** word is revealed mid-round; eliminated Civilians keep the Civilian word hidden until the round ends.
+3. **Clue Round:** Each player gives one short verbal clue out loud without saying their word. Mr. White never speaks first on Clue Round 1, and the starting speaker rotates forward by one player every clue round and every new round.
+4. **Discussion & Group Vote:** Debate out loud, then either tap **Skip Elimination — Next Clue Round** (does not spend an elimination chance) or tap **Choose Who to Eliminate** (with a 2nd confirmation prompt).
+   - **Leak-Proof Word Privacy:** Secret words stay hidden mid-round until **all** Impostors are caught (eliminated Civilians or partial Impostor catches never leak words early).
    - If **Mr. White** is caught, they get **one typed guess** at the Civilian word to steal the round.
 5. **Win Conditions:**
    - **Civilians win** when all Impostors and Mr. White are eliminated.
-   - **Impostors win** when only 2 players remain and at least one is an Impostor.
-   - **Mr. White wins** by guessing the Civilian word when caught, or by surviving to the final 2.
-   - If the final 2 are an Impostor and Mr. White, **both win**.
+   - **Impostors win** when only 2 players remain, when 2+ Impostors outnumber the last Civilian, or when Civilians run out of **Max Eliminations** (optional custom limit in Setup — e.g. 4 eliminations for 8 players).
+   - **Mr. White wins** by guessing the Civilian word when caught, by surviving to the final 2, or by surviving the Max Eliminations limit.
+   - If both an Impostor and Mr. White survive at the end, **both win**.
 
 ---
 

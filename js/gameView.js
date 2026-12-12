@@ -19,15 +19,16 @@ export class GameView {
     const ids = [
       "reveal-cover", "reveal-progress", "reveal-player-name", "btn-reveal-show",
       "reveal-word-panel", "reveal-word-player", "reveal-secret-text", "btn-reveal-hide",
-      "clues-subround", "clue-current-speaker", "clue-timer-box", "clue-timer-display",
+      "clues-subround", "clues-elims-badge", "clue-current-speaker", "clue-timer-box", "clue-timer-display",
       "btn-clue-timer-toggle", "clue-order-list", "btn-clue-next",
       "disc-timer-card", "disc-timer-display", "btn-disc-pause", "disc-alive-list", "btn-disc-vote", "btn-disc-skip",
-      "vote-candidates", "btn-vote-confirm", "btn-vote-skip", "vote-alive-count",
+      "disc-elims-badge",
+      "vote-candidates", "btn-vote-confirm", "btn-vote-skip", "vote-alive-count", "vote-elims-badge",
       "disc-alive-count",
       "elim-heading", "elim-role", "elim-word-wrap", "elim-word", "elim-word-hidden-note",
       "elim-mrwhite-box", "form-mrwhite-guess", "input-mrwhite-guess",
       "elim-mrwhite-feedback", "btn-elim-continue",
-      "results-round-pill", "results-heading", "results-reason", "results-match-winner",
+      "results-winner-banner", "results-round-pill", "results-heading", "results-reason", "results-match-winner",
       "match-winner-title", "match-winner-sub", "results-civ-word", "results-imp-word",
       "results-roles-list", "results-target-pill", "results-scoreboard", "btn-next-round", "btn-end-game"
     ];
@@ -188,7 +189,14 @@ export class GameView {
       this.#ctx.lock(320);
       const next = engine.evaluateAndAdvance(this.#ctx.settings.points);
       if (next === "results") {
-        sound.play("win");
+        const winners = engine.state?.result?.winners || [];
+        if (winners.includes("impostor")) {
+          sound.play("winImpostor");
+        } else if (winners.includes("mrwhite")) {
+          sound.play("winMrWhite");
+        } else {
+          sound.play("winCivilian");
+        }
         sound.vibrate([60, 50, 60, 50, 140]);
       } else {
         sound.play("next");
@@ -270,6 +278,20 @@ export class GameView {
     }
   }
 
+  #renderElimsBadge(badgeEl) {
+    const g = this.#ctx.engine.state;
+    const maxElims = Number(g?.config?.maxEliminations) || 0;
+    if (!maxElims) {
+      badgeEl.hidden = true;
+      return;
+    }
+    const used = Number(g.eliminationsUsed) || 0;
+    const left = Math.max(0, maxElims - used);
+    badgeEl.textContent = `Elims left: ${left}/${maxElims}`;
+    badgeEl.className = "pill " + (left <= 1 ? "pill--danger" : "pill--accent");
+    badgeEl.hidden = false;
+  }
+
   renderClues() {
     const g = this.#ctx.engine.state;
     if (!g) return;
@@ -278,6 +300,7 @@ export class GameView {
     const current = this.#ctx.engine.getPlayer(order[speakerIndex]);
 
     d["clues-subround"].textContent = `Clue Round ${g.subRound}`;
+    this.#renderElimsBadge(d["clues-elims-badge"]);
     d["clue-current-speaker"].textContent = current ? current.name : "";
     d["btn-clue-next"].textContent = speakerIndex >= order.length - 1
       ? "Finish Clues — Go to Discussion"
@@ -333,6 +356,7 @@ export class GameView {
 
     const alive = this.#ctx.engine.getAlivePlayers();
     d["disc-alive-count"].textContent = `${alive.length} Alive`;
+    this.#renderElimsBadge(d["disc-elims-badge"]);
     const frag = document.createDocumentFragment();
     for (const p of alive) {
       const li = document.createElement("li");
@@ -370,6 +394,7 @@ export class GameView {
     const alive = this.#ctx.engine.getAlivePlayers();
     this.#selectedElimId = null;
     d["vote-alive-count"].textContent = `${alive.length} Remaining`;
+    this.#renderElimsBadge(d["vote-elims-badge"]);
     d["btn-vote-confirm"].disabled = true;
     d["btn-vote-confirm"].textContent = "Eliminate Selected";
 
@@ -411,13 +436,22 @@ export class GameView {
     d["elim-role"].textContent = roleLabel(player.role);
     d["elim-role"].className = "outcome-role " + roleClass(player.role);
 
-    // Only reveal secret word when an Impostor is caught (never leak Civilian word mid-round!)
-    if (player.role === "impostor") {
+    // Leak-proof word privacy:
+    // - Civilian eliminated: hide word so surviving Impostors / Mr. White never learn it.
+    // - Impostor eliminated while another Impostor is still alive: hide word so remaining Impostors aren't tipped off.
+    // - Last Impostor eliminated (0 Impostors left): reveal the Impostor's word!
+    const remainingImpostors = this.#ctx.engine.getAlivePlayers().filter((p) => p.role === "impostor").length;
+    if (player.role === "impostor" && remainingImpostors === 0) {
       d["elim-word-wrap"].hidden = false;
       d["elim-word"].textContent = player.word;
       d["elim-word-hidden-note"].hidden = true;
+    } else if (player.role === "impostor") {
+      d["elim-word-wrap"].hidden = true;
+      d["elim-word-hidden-note"].textContent = `${remainingImpostors} Impostor${remainingImpostors === 1 ? " is" : "s are"} still hiding — word stays secret until all are caught.`;
+      d["elim-word-hidden-note"].hidden = false;
     } else if (player.role === "civilian") {
       d["elim-word-wrap"].hidden = true;
+      d["elim-word-hidden-note"].textContent = "Civilian word stays hidden until the round ends.";
       d["elim-word-hidden-note"].hidden = false;
     } else {
       d["elim-word-wrap"].hidden = true;
@@ -460,6 +494,15 @@ export class GameView {
     const res = g.result;
     const d = this.#dom;
 
+    const banner = d["results-winner-banner"];
+    banner.className = "winner-hero winner-hero--animate " + (
+      res.winners.includes("impostor")
+        ? "winner-hero--imp"
+        : res.winners.includes("mrwhite")
+          ? "winner-hero--mw"
+          : "winner-hero--civ"
+    );
+
     d["results-round-pill"].textContent = `Round ${g.roundNumber} Complete`;
     d["results-heading"].textContent = res.title;
     d["results-reason"].textContent = res.reason;
@@ -467,9 +510,10 @@ export class GameView {
     d["results-imp-word"].textContent = g.impostorWord;
 
     const rolesFrag = document.createDocumentFragment();
-    for (const p of g.players) {
+    g.players.forEach((p, idx) => {
       const li = document.createElement("li");
-      li.className = "result-row";
+      li.className = "result-row result-row--reveal";
+      li.style.setProperty("--reveal-delay", `${Math.min(idx * 45, 360)}ms`);
       const main = document.createElement("div");
       main.className = "result-main";
       const nameLine = document.createElement("span");
@@ -489,7 +533,7 @@ export class GameView {
       ptsEl.textContent = `+${gain}`;
       li.append(main, ptsEl);
       rolesFrag.appendChild(li);
-    }
+    });
     d["results-roles-list"].replaceChildren(rolesFrag);
 
     const sorted = Object.entries(g.scores)

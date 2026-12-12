@@ -141,6 +141,7 @@ export class MrImpostorApp {
       difficulty: saved.difficulty || "mixed",
       impostorCount: saved.impostorCount || 1,
       includeMrWhite: Boolean(saved.includeMrWhite),
+      maxEliminations: Number(saved.maxEliminations) || 0,
       useClueTimer: Boolean(saved.useClueTimer),
       useDiscussionTimer: Boolean(saved.useDiscussionTimer),
       lastPlayerCount: saved.lastPlayerCount || 0
