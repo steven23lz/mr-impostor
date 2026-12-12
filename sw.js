@@ -3,7 +3,7 @@
    Bump CACHE_VERSION whenever you update any app file.
    ========================================================================== */
 
-const CACHE_VERSION = "mr-impostor-v7";
+const CACHE_VERSION = "mr-impostor-v8";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

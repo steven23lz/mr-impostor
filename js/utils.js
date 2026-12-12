@@ -40,7 +40,7 @@ export function formatTime(totalSeconds) {
 
 export function roleLabel(role) {
   if (role === "impostor") return "Impostor";
-  if (role === "mrwhite") return "Mr. White";
+  if (role === "mrwhite") return "WhiteMan";
   return "Civilian";
 }
 

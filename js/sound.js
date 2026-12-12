@@ -161,7 +161,7 @@ export class SoundEngine {
           this.#note({ freq: 1046.5, delay: 0.28, duration: 0.32, gain: 0.18, wave: "square" });
           break;
         case "elimMrWhite":
-          // Suspenseful spy mystery stinger for Mr. White's last chance
+          // Suspenseful spy mystery stinger for WhiteMan's last chance
           this.#note({ freq: 440, duration: 0.14, gain: 0.15, wave: "triangle" });
           this.#note({ freq: 622.25, delay: 0.12, duration: 0.16, gain: 0.16, wave: "triangle" });
           this.#note({ freq: 587.33, delay: 0.26, duration: 0.16, gain: 0.16, wave: "sine" });
@@ -184,7 +184,7 @@ export class SoundEngine {
           this.#note({ freq: 440, delay: 0.38, duration: 0.42, gain: 0.14, wave: "sawtooth" });
           break;
         case "winMrWhite":
-          // Shimmering golden mystery flourish for Mr. White victory
+          // Shimmering golden mystery flourish for WhiteMan victory
           this.#note({ freq: 587.33, duration: 0.11, gain: 0.16, wave: "sine" });
           this.#note({ freq: 739.99, delay: 0.09, duration: 0.12, gain: 0.16, wave: "triangle" });
           this.#note({ freq: 880, delay: 0.18, duration: 0.14, gain: 0.17, wave: "sine" });

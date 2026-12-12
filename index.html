@@ -135,7 +135,7 @@
 
           <div class="setting-row">
             <label class="setting-info" for="toggle-mr-white">
-              <span class="setting-label">Include Mr. White</span>
+              <span class="setting-label">Include WhiteMan</span>
               <span id="mr-white-hint" class="setting-desc">Gets no word and must bluff</span>
             </label>
             <input type="checkbox" id="toggle-mr-white" role="switch" class="toggle-switch">
@@ -343,9 +343,9 @@
           <p id="elim-word-hidden-note" class="helper-text" hidden>Civilian word stays hidden until the round ends.</p>
         </div>
 
-        <!-- Mr. White Last-Chance Guess -->
+        <!-- WhiteMan Last-Chance Guess -->
         <div id="elim-mrwhite-box" class="card card--highlight full-width" hidden>
-          <h3 class="card-title">Mr. White's Last Chance!</h3>
+          <h3 class="card-title">WhiteMan's Last Chance!</h3>
           <p class="helper-text">Guess the Civilians' secret word correctly to win the round.</p>
           <form id="form-mrwhite-guess" class="stack-form" novalidate>
             <label for="input-mrwhite-guess" class="sr-only">Guess the civilian word</label>
@@ -511,8 +511,8 @@
               <span>Receives a similar but different word &mdash; and <em>doesn't know</em> they are the Impostor! Figure it out from others' clues and survive.</span>
             </li>
             <li>
-              <strong class="role-tag role-tag--mw">Mr. White (Optional)</strong>
-              <span>Receives no word at all. Listen carefully and bluff! If voted out, Mr. White gets one shot to guess the Civilian word and steal the win.</span>
+              <strong class="role-tag role-tag--mw">WhiteMan (Optional)</strong>
+              <span>Receives no word at all. Listen carefully and bluff! If voted out, WhiteMan gets one shot to guess the Civilian word and steal the win.</span>
             </li>
           </ul>
         </div>
@@ -521,7 +521,7 @@
           <h3 class="card-title">How a Round Flows</h3>
           <ol class="rules-steps">
             <li><strong>Secret Reveal:</strong> Pass the phone around. Tap to view your word privately, then tap Hide before handing it off.</li>
-            <li><strong>Clue Round:</strong> Each player says one short clue out loud (never say the word!). Mr. White never starts first on Clue Round 1, and the starting speaker rotates forward by one player each round.</li>
+            <li><strong>Clue Round:</strong> Each player says one short clue out loud (never say the word!). WhiteMan never starts first on Clue Round 1, and the starting speaker rotates forward by one player each round.</li>
             <li><strong>Discussion:</strong> Debate who sounded a little too vague or slightly off.</li>
             <li><strong>Group Vote or Skip:</strong> Vote out loud in real life and tap <em>Choose Who to Eliminate</em> (with a confirmation step), or tap <em>Skip Elimination</em> right away for another clue round (skipping does not use an elimination chance).</li>
             <li><strong>Elimination &amp; Repeat:</strong> Reveal the eliminated player's role (secret words stay hidden mid-round until all Impostors are caught). Keep playing until one side wins!</li>
@@ -531,10 +531,10 @@
         <div class="card rules-card">
           <h3 class="card-title">How to Win</h3>
           <ul class="rules-list">
-            <li><strong>Civilians win</strong> when every Impostor and Mr. White is eliminated.</li>
+            <li><strong>Civilians win</strong> when every Impostor and WhiteMan is eliminated.</li>
             <li><strong>Impostors win</strong> when only 2 players remain, when they outnumber the last Civilian, or if Civilians run out of <em>Max Eliminations</em> (when enabled in Setup).</li>
-            <li><strong>Mr. White wins</strong> by guessing the Civilian word when caught, or by surviving to the final 2.</li>
-            <li><strong>Shared win:</strong> If the final 2 are an Impostor and Mr. White, both win!</li>
+            <li><strong>WhiteMan wins</strong> by guessing the Civilian word when caught, or by surviving to the final 2.</li>
+            <li><strong>Shared win:</strong> If the final 2 are an Impostor and WhiteMan, both win!</li>
           </ul>
         </div>
       </section>
@@ -610,14 +610,14 @@
           </div>
           <div class="setting-row">
             <label class="setting-info" for="set-pts-mw-guess">
-              <span class="setting-label">Mr. White Guess</span>
+              <span class="setting-label">WhiteMan Guess</span>
               <span class="setting-desc">Points for guessing the word</span>
             </label>
             <input type="number" id="set-pts-mw-guess" class="input input--num" min="0" max="100" step="1">
           </div>
           <div class="setting-row">
             <label class="setting-info" for="set-pts-mw-survive">
-              <span class="setting-label">Mr. White Survives</span>
+              <span class="setting-label">WhiteMan Survives</span>
               <span class="setting-desc">Points for reaching final 2</span>
             </label>
             <input type="number" id="set-pts-mw-survive" class="input input--num" min="0" max="100" step="1">

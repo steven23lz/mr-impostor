@@ -217,7 +217,7 @@ export class GameEngine {
   }
 
   // Rotating speaking order: walks circularly from clueStartCursor so the starting player rotates each clue round.
-  // On Clue Round 1, Mr. White never speaks 1st (shifts forward by 1 seat so they hear at least one clue first).
+  // On Clue Round 1, WhiteMan never speaks 1st (shifts forward by 1 seat so they hear at least one clue first).
   startClueRound(advanceRotation = false) {
     const players = this.#state.players;
     const n = players.length;
@@ -327,8 +327,8 @@ export class GameEngine {
 
     if (elim?.mrWhiteGuessCorrect) {
       return this.#finalizeRound({
-        title: "Mr. White Wins!",
-        reason: "Mr. White guessed the Civilian word when caught!",
+        title: "WhiteMan Wins!",
+        reason: "WhiteMan guessed the Civilian word when caught!",
         winners: ["mrwhite"],
         mrWhiteWinType: "guess"
       }, pointValues);
@@ -337,7 +337,7 @@ export class GameEngine {
     if (aliveImpostors.length === 0 && aliveMrWhite.length === 0) {
       return this.#finalizeRound({
         title: "Civilians Win!",
-        reason: "All Impostors and Mr. White have been eliminated.",
+        reason: "All Impostors and WhiteMan have been eliminated.",
         winners: ["civilian"]
       }, pointValues);
     }
@@ -346,7 +346,7 @@ export class GameEngine {
     if (maxElims > 0 && elimsUsed >= maxElims) {
       if (aliveImpostors.length > 0 && aliveMrWhite.length > 0) {
         return this.#finalizeRound({
-          title: "Impostor & Mr. White Win!",
+          title: "Impostor & WhiteMan Win!",
           reason: `Survived all ${maxElims} eliminations without being caught!`,
           winners: ["impostor", "mrwhite"],
           mrWhiteWinType: "survive"
@@ -361,8 +361,8 @@ export class GameEngine {
       }
       if (aliveMrWhite.length > 0) {
         return this.#finalizeRound({
-          title: "Mr. White Wins!",
-          reason: `Mr. White survived all ${maxElims} eliminations!`,
+          title: "WhiteMan Wins!",
+          reason: `WhiteMan survived all ${maxElims} eliminations!`,
           winners: ["mrwhite"],
           mrWhiteWinType: "survive"
         }, pointValues);
@@ -382,8 +382,8 @@ export class GameEngine {
 
       if (aliveImpostors.length > 0 && aliveMrWhite.length > 0) {
         return this.#finalizeRound({
-          title: "Impostor & Mr. White Win!",
-          reason: `Both an Impostor and Mr. White ${endgameMsg}`,
+          title: "Impostor & WhiteMan Win!",
+          reason: `Both an Impostor and WhiteMan ${endgameMsg}`,
           winners: ["impostor", "mrwhite"],
           mrWhiteWinType: "survive"
         }, pointValues);
@@ -397,8 +397,8 @@ export class GameEngine {
       }
       if (aliveMrWhite.length > 0) {
         return this.#finalizeRound({
-          title: "Mr. White Wins!",
-          reason: `Mr. White ${endgameMsg}`,
+          title: "WhiteMan Wins!",
+          reason: `WhiteMan ${endgameMsg}`,
           winners: ["mrwhite"],
           mrWhiteWinType: "survive"
         }, pointValues);

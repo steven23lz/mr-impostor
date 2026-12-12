@@ -359,7 +359,7 @@ export class SetupView {
       const need = MIN_PLAYERS - n;
       d["setup-role-summary"].textContent = `Need ${need} more player${need === 1 ? "" : "s"}`;
     } else {
-      d["setup-role-summary"].textContent = `${civCount} Civ · ${setup.impostorCount} Imp${mwCount ? " · 1 Mr. White" : ""}`;
+      d["setup-role-summary"].textContent = `${civCount} Civ · ${setup.impostorCount} Imp${mwCount ? " · 1 WhiteMan" : ""}`;
     }
 
     this.#updatePoolAndStart();

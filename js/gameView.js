@@ -161,7 +161,7 @@ export class GameView {
 
     d["btn-vote-skip"].addEventListener("click", handleSkipElimination);
 
-    // Elimination & Mr. White Guess
+    // Elimination & WhiteMan Guess
     d["form-mrwhite-guess"].addEventListener("submit", (e) => {
       e.preventDefault();
       const input = d["input-mrwhite-guess"];
@@ -437,7 +437,7 @@ export class GameView {
     d["elim-role"].className = "outcome-role " + roleClass(player.role);
 
     // Leak-proof word privacy:
-    // - Civilian eliminated: hide word so surviving Impostors / Mr. White never learn it.
+    // - Civilian eliminated: hide word so surviving Impostors / WhiteMan never learn it.
     // - Impostor eliminated while another Impostor is still alive: hide word so remaining Impostors aren't tipped off.
     // - Last Impostor eliminated (0 Impostors left): reveal the Impostor's word!
     const remainingImpostors = this.#ctx.engine.getAlivePlayers().filter((p) => p.role === "impostor").length;
@@ -473,7 +473,7 @@ export class GameView {
       continueBtn.hidden = false;
       if (elim.mrWhiteGuessCorrect) {
         mwFeedback.className = "banner banner--success";
-        mwFeedback.textContent = `Correct! "${elim.mrWhiteGuessText}" matches the Civilian word. Mr. White wins!`;
+        mwFeedback.textContent = `Correct! "${elim.mrWhiteGuessText}" matches the Civilian word. WhiteMan wins!`;
         continueBtn.textContent = "See Results";
       } else {
         mwFeedback.className = "banner banner--danger";
